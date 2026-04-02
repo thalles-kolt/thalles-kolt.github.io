@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eureciclo — Regularize sua logística reversa</title>
+<link href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── TOKENS ─── */
+:root {
+  --green:       #26D07C;
+  --green-dark:  #1aaa63;
+  --green-light: #E8F9F1;
+  --navy:        #1A1A1A;
+  --bg:          #F4F3EF;
+  --white:       #FFFFFF;
+  --g200:        #E4E3DE;
+  --g400:        #9A9A8E;
+  --g600:        #6A6A62;
+  --g700:        #4A4A42;
+  --r:           12px;
+  --rsm:         8px;
+  --sh:          0 2px 12px rgba(0,0,0,.07);
+  --shm:         0 6px 28px rgba(0,0,0,.11);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+
+/* tipografia fiel ao site */
+body{
+  font-family:'Raleway',sans-serif;
+  background:var(--bg);color:var(--navy);
+  font-size:15px;line-height:1.6;
+}
+h1,h2,h3,h4{font-family:'Darker Grotesque',sans-serif;line-height:1.15}
+button,input,select,textarea{font-family:'Inter',sans-serif}
+
+/* ─── UTILITÁRIOS ─── */
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--green-light);color:var(--green-dark);font-size:12px;font-weight:700;padding:5px 14px;border-radius:100px;letter-spacing:.05em;text-transform:uppercase;font-family:'Inter',sans-serif}
+.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green-dark);font-family:'Inter',sans-serif}
+.btn-green{background:var(--green);color:#fff;border:none;border-radius:var(--rsm);padding:14px 28px;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-green:hover{background:var(--green-dark);transform:translateY(-1px);box-shadow:0 8px 24px rgba(38,208,124,.3)}
+.btn-ghost{font-size:14px;color:var(--green-dark);font-weight:600;background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:'Inter',sans-serif}
+.btn-outline{background:transparent;color:var(--g700);border:1.5px solid var(--g200);border-radius:var(--rsm);padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-outline:hover{border-color:var(--g400)}
+
+/* ═══ LANDING NAV ═══ */
+#nav-landing{background:var(--white);border-bottom:1px solid var(--g200);height:68px;padding:0 48px;position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;text-decoration:none}
+.logo img{height:34px;width:auto}
+.nav-support{font-size:13px;color:var(--green-dark);font-weight:700;text-decoration:none;border:1.5px solid var(--green-dark);border-radius:100px;padding:7px 16px;display:flex;align-items:center;gap:6px;transition:all .2s;font-family:'Inter',sans-serif}
+.nav-support:hover{background:var(--green-light)}
+
+/* ═══ CHECKOUT NAV ═══ */
+#nav-checkout{display:none;background:var(--white);border-bottom:1px solid var(--g200);height:58px;padding:0 36px;position:sticky;top:0;z-index:200;align-items:center;justify-content:space-between}
+#nav-checkout.on{display:flex}
+.ck-logo{display:flex;align-items:center}
+.ck-logo img{height:26px;width:auto}
+.ck-step-label{font-size:13px;font-weight:600;color:var(--g400);font-family:'Inter',sans-serif}
+.ck-support{font-size:13px;font-weight:600;color:var(--green-dark);text-decoration:none;display:flex;align-items:center;gap:5px;font-family:'Inter',sans-serif}
+
+/* ═══ HERO ═══ */
+#landing{display:block}
+.hero-wrap{background:var(--white);border-bottom:1px solid var(--g200);display:grid;grid-template-columns:1fr 480px;max-width:1280px;margin:0 auto}
+.hero-left{padding:60px 48px}
+.hero-left .badge{margin-bottom:22px}
+.hero-left h1{font-size:clamp(26px,2.8vw,42px);font-weight:800;color:var(--navy);margin-bottom:16px;max-width:560px}
+.hero-left .sub{font-size:16px;color:var(--g600);line-height:1.65;margin-bottom:28px;max-width:520px;font-family:'Raleway',sans-serif}
+.claims{display:flex;flex-direction:column;gap:11px;margin-bottom:32px}
+.claim{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--g700);font-family:'Raleway',sans-serif}
+.claim-icon{width:20px;height:20px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.claim-icon svg{width:10px;height:10px;stroke:#fff;fill:none;stroke-width:3}
+.hero-cta{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+
+/* hero direita - calculadora */
+.hero-right{background:var(--bg);border-left:1px solid var(--g200);padding:40px 36px;display:flex;flex-direction:column;justify-content:center}
+.calc-head{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:4px;font-family:'Darker Grotesque',sans-serif}
+.calc-sub{font-size:13px;color:var(--g400);margin-bottom:20px;font-family:'Raleway',sans-serif}
+.calc-mode{display:flex;border:1.5px solid var(--g200);border-radius:var(--rsm);overflow:hidden;margin-bottom:22px;background:var(--white)}
+.calc-mode button{flex:1;padding:9px 10px;font-size:13px;font-weight:600;border:none;background:transparent;color:var(--g400);cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.calc-mode button.on{background:var(--green);color:#fff;font-weight:700}
+.range-block{margin-bottom:18px}
+.range-label{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--g600);margin-bottom:8px;font-family:'Inter',sans-serif}
+.range-val{font-size:13px;font-weight:800;color:var(--green-dark)}
+input[type=range]{width:100%;accent-color:var(--green);cursor:pointer;margin-bottom:4px}
+.calc-result{background:var(--green);border-radius:var(--rsm);padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cr-left .cr-label{font-size:12px;color:rgba(255,255,255,.8);font-family:'Inter',sans-serif}
+.cr-left .cr-plan{font-size:18px;font-weight:800;color:#fff;font-family:'Darker Grotesque',sans-serif}
+.cr-left .cr-price{font-size:12px;color:rgba(255,255,255,.8);margin-top:2px;font-family:'Raleway',sans-serif}
+.btn-calc{background:#fff;color:var(--green-dark);border:none;border-radius:var(--rsm);padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-calc:hover{background:var(--green-light)}
+.calc-help{font-size:12px;color:var(--g400);text-align:center;margin-top:12px;font-family:'Raleway',sans-serif}
+.calc-help a{color:var(--green-dark);font-weight:700;text-decoration:none}
+
+/* ═══ MARQUEE ═══ */
+.marquee-band{background:var(--white);border-bottom:1px solid var(--g200);padding:20px 0}
+.marquee-label{text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--g400);margin-bottom:14px;font-family:'Inter',sans-serif}
+.marquee-outer{overflow:hidden;mask-image:linear-gradient(to right,transparent,black 7%,black 93%,transparent)}
+.marquee-inner{display:flex;gap:28px;width:max-content;animation:marq 26s linear infinite;align-items:center}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.brand{font-size:13px;font-weight:700;color:var(--g400);white-space:nowrap;background:var(--bg);padding:7px 16px;border-radius:100px;flex-shrink:0;font-family:'Inter',sans-serif}
+
+/* ═══ VALUE PROPS ═══ */
+.value-section{max-width:1120px;margin:0 auto;padding:60px 40px}
+.value-section .section-head{text-align:center;margin-bottom:40px}
+.value-section h2{font-size:clamp(24px,2.4vw,34px);font-weight:800;color:var(--navy);margin-top:8px}
+.value-section .section-sub{font-size:15px;color:var(--g600);margin-top:10px;max-width:520px;margin-left:auto;margin-right:auto;font-family:'Raleway',sans-serif}
+.value-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.value-card{background:var(--white);border-radius:var(--r);border:1px solid var(--g200);padding:24px;box-shadow:var(--sh)}
+.value-icon{width:42px;height:42px;border-radius:var(--rsm);background:var(--green-light);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.value-icon svg{width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2}
+.value-card h3{font-size:16px;font-weight:800;color:var(--navy);margin-bottom:6px;font-family:'Darker Grotesque',sans-serif}
+.value-card p{font-size:13px;color:var(--g600);line-height:1.55;font-family:'Raleway',sans-serif}
+
+/* ═══ CHECKOUT FLOW ═══ */
+#checkout{display:none}
+#checkout.on{display:block}
+.ck-layout{max-width:1080px;margin:0 auto;padding:32px 24px 80px;display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+
+/* stepper */
+.ck-stepper{grid-column:1/-1;display:flex;align-items:center;background:var(--white);border:1px solid var(--g200);border-radius:var(--r);padding:14px 24px;margin-bottom:4px;box-shadow:var(--sh)}
+.ck-si{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ck-sn{width:26px;height:26px;border-radius:50%;background:var(--g200);color:var(--g400);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .25s;font-family:'Inter',sans-serif}
+.ck-sl{font-size:13px;font-weight:600;color:var(--g400);white-space:nowrap;transition:color .25s;font-family:'Inter',sans-serif}
+.ck-si.active .ck-sn{background:var(--green);color:#fff}
+.ck-si.active .ck-sl{color:var(--navy)}
+.ck-si.done .ck-sn{background:var(--green-light);color:var(--green-dark)}
+.ck-div{flex:1;height:1px;background:var(--g200);margin:0 10px}
+
+/* cards */
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--g200);padding:26px 28px;margin-bottom:14px;box-shadow:var(--sh)}
+.card .ck-eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green-dark);margin-bottom:6px;font-family:'Inter',sans-serif}
+.card h2{font-size:22px;font-weight:800;color:var(--navy);margin-bottom:4px;font-family:'Darker Grotesque',sans-serif}
+.card .desc{font-size:13px;color:var(--g400);margin-bottom:22px;line-height:1.5;font-family:'Raleway',sans-serif}
+
+.panel{display:none}
+.panel.on{display:block;animation:up .3s ease}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.step-nav{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+
+/* planos */
+.calc-inline{background:var(--bg);border:1px solid var(--g200);border-radius:var(--rsm);padding:16px 18px;margin-bottom:20px}
+.calc-inline-title{font-size:12px;font-weight:700;color:var(--g700);margin-bottom:10px;font-family:'Inter',sans-serif}
+.ci-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ci-label{font-size:11px;color:var(--g400);margin-bottom:5px;font-family:'Inter',sans-serif}
+.ci-val{font-weight:800;color:var(--green-dark)}
+.ci-result{margin-top:10px;background:var(--navy);color:#fff;border-radius:var(--rsm);padding:8px 12px;font-size:13px;font-weight:600;font-family:'Inter',sans-serif}
+
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:12px}
+.plan-card{border:2px solid var(--g200);border-radius:var(--r);padding:18px 16px;cursor:pointer;display:flex;flex-direction:column;position:relative;background:var(--white);transition:all .2s}
+.plan-card:hover{border-color:var(--green);transform:translateY(-2px);box-shadow:var(--sh)}
+.plan-card.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(38,208,124,.15)}
+.plan-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;font-family:'Inter',sans-serif}
+.plan-name{font-size:14px;font-weight:700;color:var(--g700);margin-bottom:10px;font-family:'Darker Grotesque',sans-serif}
+.plan-from{font-size:11px;color:var(--g400);font-family:'Raleway',sans-serif}
+.plan-price{font-size:24px;font-weight:900;color:var(--navy);font-family:'Darker Grotesque',sans-serif}
+.plan-period{font-size:12px;color:var(--g400);margin-bottom:10px;font-family:'Raleway',sans-serif}
+.plan-desc{font-size:12px;color:var(--g400);line-height:1.5;flex-grow:1;font-family:'Raleway',sans-serif}
+
+.plan-enterprise{border:2px solid var(--g200);border-radius:var(--r);padding:18px 22px;background:var(--navy);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ent-name{font-size:14px;font-weight:700;color:rgba(255,255,255,.6);margin-bottom:4px;font-family:'Darker Grotesque',sans-serif}
+.ent-desc{font-size:13px;color:rgba(255,255,255,.4);max-width:380px;line-height:1.5;font-family:'Raleway',sans-serif}
+.btn-wa{display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#fff;border:none;border-radius:var(--rsm);padding:12px 20px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s;text-decoration:none;font-family:'Inter',sans-serif}
+.btn-wa:hover{background:#1dbb5a}
+
+/* selos */
+.selos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.selo-card{border:2px solid var(--g200);border-radius:var(--r);cursor:pointer;overflow:hidden;background:var(--white);transition:all .2s}
+.selo-card:hover{border-color:var(--green);transform:translateY(-2px);box-shadow:var(--sh)}
+.selo-card.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(38,208,124,.15)}
+.selo-top{background:var(--green-light);padding:22px 14px;display:flex;align-items:center;justify-content:center}
+.selo-circle{background:#fff;border-radius:50%;width:64px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.selo-ring{width:24px;height:24px;border-radius:50%;border:2px solid var(--navy);display:flex;align-items:center;justify-content:center}
+.selo-ring svg{width:11px;height:11px;stroke:var(--navy);fill:none;stroke-width:2.5}
+.selo-tagline{font-size:6.5px;font-weight:700;color:var(--navy);text-align:center;line-height:1.2;font-family:'Inter',sans-serif}
+.selo-body{padding:13px 15px}
+.selo-name{font-weight:800;font-size:14px;color:var(--navy);margin-bottom:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-family:'Darker Grotesque',sans-serif}
+.selo-rec{font-size:9px;font-weight:700;background:var(--green);color:#fff;padding:2px 7px;border-radius:100px;text-transform:uppercase;font-family:'Inter',sans-serif}
+.selo-desc{font-size:12px;color:var(--g400);line-height:1.4;font-family:'Raleway',sans-serif}
+
+/* tabela */
+.comp-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:22px}
+.comp-table th{text-align:center;padding:8px 4px;color:var(--g700);font-weight:700;border-bottom:2px solid var(--g200);font-family:'Inter',sans-serif}
+.comp-table th:first-child{text-align:left;color:var(--g400);font-weight:600}
+.comp-table td{padding:8px 4px;border-bottom:1px solid var(--g200);text-align:center;color:var(--g400);font-family:'Raleway',sans-serif}
+.comp-table td:first-child{text-align:left;color:var(--g700);padding-left:0}
+.comp-table tr:last-child td{border-bottom:none}
+
+/* formulário */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:13px;font-weight:600;color:var(--g700);font-family:'Inter',sans-serif}
+.req{color:var(--green-dark)}
+.fg input,.fg select{height:44px;border:1.5px solid var(--g200);border-radius:var(--rsm);padding:0 13px;font-size:14px;color:var(--navy);background:var(--white);outline:none;transition:border-color .2s;width:100%;font-family:'Inter',sans-serif}
+.fg input:focus,.fg select:focus{border-color:var(--green)}
+.fg input::placeholder{color:var(--g400)}
+hr.sep{border:none;border-top:1px solid var(--g200);margin:20px 0}
+.mat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mat{display:flex;align-items:flex-start;gap:9px;padding:11px;border:1.5px solid var(--g200);border-radius:var(--rsm);cursor:pointer;transition:all .2s}
+.mat:hover{border-color:var(--green);background:var(--green-light)}
+.mat input[type=checkbox]{margin-top:2px;accent-color:var(--green);flex-shrink:0}
+.mat-name{display:block;font-size:13px;color:var(--navy);font-weight:700;font-family:'Inter',sans-serif}
+.mat-sub{font-size:11px;color:var(--g400);line-height:1.4;font-family:'Raleway',sans-serif}
+
+/* pagamento */
+.pay-tabs{display:flex;gap:8px;margin-bottom:18px}
+.pay-tab{flex:1;padding:10px 8px;border:2px solid var(--g200);border-radius:var(--rsm);cursor:pointer;text-align:center;font-size:13px;font-weight:700;color:var(--g400);background:var(--white);transition:all .2s;font-family:'Inter',sans-serif}
+.pay-tab.on{border-color:var(--green);color:var(--green-dark);background:var(--green-light)}
+.pay-tab:hover{border-color:var(--green)}
+.pay-panel{display:none}
+.pay-panel.on{display:block;animation:up .25s}
+.cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.cc-full{grid-column:1/-1}
+.brands{display:flex;gap:7px;margin-bottom:15px}
+.brand-chip{padding:5px 10px;border:1px solid var(--g200);border-radius:5px;font-size:11px;font-weight:700;color:var(--g700);background:#fff;font-family:'Inter',sans-serif}
+.pix-center{text-align:center;padding:18px 0}
+.pix-amt{font-size:30px;font-weight:900;color:var(--navy);margin:6px 0;font-family:'Darker Grotesque',sans-serif}
+.pix-qr{width:140px;height:140px;background:var(--bg);border-radius:var(--r);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;border:2px dashed var(--g200);font-size:12px;color:var(--g400);font-weight:600;font-family:'Inter',sans-serif}
+.btn-pix{display:inline-flex;align-items:center;gap:7px;background:var(--navy);color:#fff;border:none;border-radius:var(--rsm);padding:11px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif}
+.boleto-warn{background:#FFF8E1;border-left:3px solid #FFC107;border-radius:var(--rsm);padding:11px 14px;font-size:13px;color:#795548;margin-bottom:16px;font-family:'Raleway',sans-serif}
+.boleto-warn strong{display:block;color:#5D4037;margin-bottom:2px;font-family:'Inter',sans-serif}
+
+/* sidebar */
+.summary{background:var(--white);border:1px solid var(--g200);border-radius:var(--r);padding:20px;box-shadow:var(--sh);position:sticky;top:72px}
+.sum-plan{font-size:14px;font-weight:700;color:var(--g700);margin-bottom:2px;font-family:'Darker Grotesque',sans-serif}
+.sum-install{font-size:11px;color:var(--g400);font-family:'Raleway',sans-serif}
+.sum-price{font-size:32px;font-weight:900;color:var(--navy);line-height:1.1;font-family:'Darker Grotesque',sans-serif}
+.sum-period{font-size:13px;color:var(--g400);font-family:'Raleway',sans-serif}
+.sum-sep{border:none;border-top:1px solid var(--g200);margin:13px 0}
+.sum-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:5px;font-family:'Raleway',sans-serif}
+.sum-row span:first-child{color:var(--g400)}
+.sum-row span:last-child{font-weight:600;color:var(--navy);font-family:'Inter',sans-serif}
+.sum-green{color:var(--green-dark)!important}
+.sum-tax{font-size:11px;color:var(--g400);margin-bottom:10px;font-family:'Raleway',sans-serif}
+.sum-selo-tag{display:inline-flex;align-items:center;gap:5px;background:var(--green-light);color:var(--green-dark);font-size:12px;font-weight:700;padding:3px 9px;border-radius:100px;font-family:'Inter',sans-serif}
+.btn-sum-go{width:100%;background:var(--green);color:#fff;border:none;border-radius:var(--rsm);padding:13px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:13px;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-sum-go:hover{background:var(--green-dark)}
+.btn-sum-back{width:100%;background:transparent;color:var(--g700);border:none;padding:9px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px;transition:color .2s;font-family:'Inter',sans-serif}
+.btn-sum-back:hover{color:var(--navy)}
+.sum-includes{background:var(--green-light);border-radius:var(--rsm);padding:11px 12px;margin-top:13px}
+.sum-includes strong{display:block;font-size:10px;color:var(--green-dark);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;font-family:'Inter',sans-serif}
+.sum-includes p{font-size:11px;color:var(--g700);line-height:1.55;font-family:'Raleway',sans-serif}
+
+/* confirmação */
+.success{text-align:center;padding:44px 20px}
+.success-icon{width:64px;height:64px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+.success-icon svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:2.5}
+.success h2{font-size:28px;font-weight:800;margin-bottom:8px;font-family:'Darker Grotesque',sans-serif}
+.success p{font-size:14px;color:var(--g400);max-width:380px;margin:0 auto 6px;font-family:'Raleway',sans-serif}
+.next-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:28px;text-align:left}
+.ns{background:var(--bg);border-radius:var(--r);padding:16px}
+.ns-num{font-size:10px;font-weight:700;color:var(--green-dark);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;font-family:'Inter',sans-serif}
+.ns h4{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:3px;font-family:'Darker Grotesque',sans-serif}
+.ns p{font-size:12px;color:var(--g400);line-height:1.5;font-family:'Raleway',sans-serif}
+
+/* chatbot */
+.chat-btn{position:fixed;bottom:80px;right:22px;background:var(--green);color:#fff;border:none;border-radius:100px;padding:11px 18px;font-size:13px;font-weight:700;cursor:pointer;z-index:300;display:flex;align-items:center;gap:7px;box-shadow:var(--shm);transition:all .2s;font-family:'Inter',sans-serif}
+.chat-btn:hover{background:var(--green-dark)}
+.chat-popup{position:fixed;bottom:138px;right:22px;width:296px;background:var(--white);border-radius:var(--r);border:1px solid var(--g200);box-shadow:var(--shm);z-index:299;display:none;overflow:hidden}
+.chat-popup.on{display:block;animation:up .2s}
+.chat-head{background:var(--green);color:#fff;padding:13px 15px;display:flex;align-items:center;gap:10px}
+.chat-avatar{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.chat-head-info strong{display:block;font-size:13px;font-family:'Inter',sans-serif}
+.chat-head-info span{font-size:11px;opacity:.8;font-family:'Raleway',sans-serif}
+.chat-msgs{padding:13px;height:176px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;font-size:13px;line-height:1.45;padding:9px 12px;border-radius:10px;font-family:'Raleway',sans-serif}
+.msg.bot{background:var(--bg);color:var(--navy);border-radius:0 10px 10px 10px;align-self:flex-start}
+.msg.usr{background:var(--green);color:#fff;border-radius:10px 0 10px 10px;align-self:flex-end}
+.chat-foot{border-top:1px solid var(--g200);padding:9px;display:flex;gap:7px}
+.chat-input{flex:1;border:1px solid var(--g200);border-radius:var(--rsm);padding:8px 10px;font-size:13px;outline:none;font-family:'Raleway',sans-serif}
+.chat-input:focus{border-color:var(--green)}
+.chat-send{background:var(--green);color:#fff;border:none;border-radius:var(--rsm);padding:8px 12px;cursor:pointer;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;transition:background .2s}
+.chat-send:hover{background:var(--green-dark)}
+.chat-powered{text-align:center;font-size:10px;color:var(--g400);padding:4px 0 7px;border-top:1px solid var(--g200);font-family:'Inter',sans-serif}
+
+/* ux fab */
+.ux-fab{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;border:none;border-radius:100px;padding:10px 17px;font-size:13px;font-weight:700;cursor:pointer;z-index:300;display:flex;align-items:center;gap:7px;box-shadow:var(--shm);transition:background .2s;font-family:'Inter',sans-serif}
+.ux-fab:hover{background:#333}
+.ux-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.ux-note{display:none;background:var(--navy);color:#fff;font-size:12px;padding:9px 13px;border-radius:var(--rsm);margin-top:10px;line-height:1.5;font-family:'Raleway',sans-serif}
+.ux-note strong{color:var(--green);display:block;margin-bottom:3px;font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-family:'Inter',sans-serif}
+body.ux .ux-note{display:block}
+
+/* footer */
+footer{background:var(--navy);color:rgba(255,255,255,.4);padding:26px 40px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-family:'Raleway',sans-serif}
+.foot-logo img{height:26px;width:auto;filter:brightness(0) invert(1)}
+.foot-links{display:flex;gap:20px}
+.foot-links a{color:rgba(255,255,255,.4);text-decoration:none;transition:color .2s}
+.foot-links a:hover{color:#fff}
+</style>
+</head>
+<body>
+
+<!-- ═══ LANDING NAV ═══ -->
+<nav id="nav-landing">
+  <a href="#" class="logo"><img src="data:image/svg+xml,%3C%3Fxml%20version%3D%221.0%22%20encoding%3D%22UTF-8%22%3F%3E%0A%3Csvg%20id%3D%22Camada_2%22%20data-name%3D%22Camada%202%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20166.92%2056%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3Cstyle%3E%0A%20%20%20%20%20%20.cls-1%20%7B%0A%20%20%20%20%20%20%20%20fill%3A%20%2396c121%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%3C/style%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20id%3D%22Camada_1-2%22%20data-name%3D%22Camada%201%22%3E%0A%20%20%20%20%3Cg%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M28.26%2C26.68c0%2C2.36-1.92%2C4.27-4.3%2C4.27s-4.3-1.91-4.3-4.27%2C1.92-4.27%2C4.3-4.27%2C4.3%2C1.91%2C4.3%2C4.27Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M41.12%2C26.68c0%2C2.36-1.92%2C4.27-4.29%2C4.27s-4.3-1.91-4.3-4.27%2C1.92-4.27%2C4.3-4.27%2C4.29%2C1.91%2C4.29%2C4.27Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M60.41%2C34.73l-5.04-6.36c-.49-.64-1.29-.64-1.79%2C0l-5.11%2C6.59c-.49.64-.24%2C1.16.57%2C1.16h2.25c-3.26%2C8.62-11.87%2C14.47-21.39%2C14.04-10.71-.49-19.55-8.79-20.66-19.36h0v-1.7c0-.67-.54-1.21-1.21-1.21h-3.44c-.67%2C0-1.21.54-1.21%2C1.21%2C0%2C2.26.27%2C4.51.88%2C6.69%2C1.31%2C4.73%2C3.88%2C9.07%2C7.49%2C12.53%2C4.83%2C4.63%2C11.18%2C7.34%2C17.89%2C7.65%2C6.7.31%2C13.28-1.82%2C18.51-5.98%2C4.49-3.57%2C7.73-8.22%2C9.3-13.65l.06-.24h2.33c.81%2C0%2C1.07-.73.58-1.37h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M32.16.05C19.84-.7%2C7.76%2C7.1%2C3.2%2C17.23c-.02.04-.06.06-.1.06H.84c-.82%2C0-1.08.68-.58%2C1.32l5.2%2C6.67c.5.64%2C1.32.68%2C1.82.03l5.13-6.72c.5-.64.23-1.31-.59-1.31h-1.81c-.09%2C0-.14-.09-.1-.17%2C4.16-6.86%2C12.85-11.82%2C21.89-11.27%2C7.92.48%2C14.79%2C5.06%2C18.29%2C11.7%2C1.22%2C2.3%2C1.82%2C4.88%2C1.82%2C7.48%2C0%2C.41.33.74.74.74h4.6c.41%2C0%2C.74-.33.74-.74v-.3c0-2.11-.33-4.21-1.03-6.2C53.28%2C8.19%2C43.58.74%2C32.16.05h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M81.84%2C31.12h-8.13c-.09%2C0-.16.08-.15.18.38%2C2.16%2C2.15%2C3.07%2C4.12%2C3.07%2C1.37%2C0%2C2.45-.25%2C3.64-.87.02-.01.04-.02.07-.02h0c.08%2C0%2C.15.07.15.15v1.29c0%2C.05-.03.1-.07.13-1.23.71-2.51.97-4.07.97-3.51%2C0-5.8-2.2-5.8-5.64s2.44-5.62%2C5.42-5.62%2C5.14%2C1.89%2C5.14%2C4.83c0%2C.41-.05.98-.18%2C1.42-.02.06-.08.11-.14.11h0ZM80.38%2C29.3c-.08-1.67-1.21-2.99-3.34-2.99-1.61%2C0-3.13.98-3.48%2C3.11-.01.09.05.17.15.17h6.52c.08%2C0%2C.15-.07.15-.15v-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M84.11%2C31.27v-6.02c0-.08.07-.15.15-.15h1.76c.08%2C0%2C.15.07.15.15v5.85c0%2C1.97%2C1.04%2C3.01%2C2.89%2C3.01s2.89-1.06%2C2.89-2.99v-5.85c0-.08.07-.15.15-.15h1.76c.08%2C0%2C.15.07.15.15v6c0%2C3.01-2.02%2C4.7-4.97%2C4.7s-4.93-1.72-4.93-4.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M97.55%2C24.94h2.18c.07%2C0%2C.13.05.14.11l.28%2C1.07s.04.05.07.05h.08s.04-.01.06-.03c.62-.85%2C1.69-1.5%2C3.04-1.52h.21c.08%2C0%2C.15.07.15.15v2.71c0%2C.08-.07.15-.15.15h-.23c-1.47%2C0-2.89.78-2.89%2C2.92v4.98c0%2C.08-.07.15-.15.15h-2.78c-.08%2C0-.15-.07-.15-.15v-10.45c0-.08.07-.15.15-.15h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M115%2C31.23h-7.43c-.1%2C0-.17.09-.14.19.45%2C1.63%2C2.01%2C2.1%2C3.5%2C2.1s2.43-.21%2C3.54-.69c.02%2C0%2C.04-.01.06-.01h.03c.08%2C0%2C.15.07.15.15v2.03c0%2C.05-.03.1-.08.13-1.15.63-2.45.89-4.17.89-3.61%2C0-6.01-2.2-6.01-5.68s2.46-5.72%2C5.69-5.72%2C5.29%2C2.1%2C5.29%2C4.77c0%2C.56-.08%2C1.22-.3%2C1.75-.02.05-.08.09-.14.09h0ZM112.76%2C29.09c-.04-1.19-1-2.18-2.57-2.18-1.25%2C0-2.36.63-2.74%2C2.15-.02.09.05.19.14.19h5.02c.08%2C0%2C.15-.07.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M116.63%2C30.32c0-3.33%2C2.36-5.7%2C5.95-5.7%2C1.3%2C0%2C2.42.28%2C3.22.72.05.03.08.08.08.13v2.54c0%2C.08-.07.15-.15.15h-.05s-.05%2C0-.07-.02c-.68-.39-1.66-.66-2.75-.66-1.76%2C0-2.98%2C1.12-2.98%2C2.84s1.17%2C2.86%2C3%2C2.86c1.09%2C0%2C2.05-.29%2C2.73-.68.02-.01.05-.02.07-.02h.04c.08%2C0%2C.15.07.15.15v2.54c0%2C.05-.03.11-.08.13-.8.42-1.9.72-3.19.72-3.63%2C0-5.97-2.39-5.97-5.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M127.66%2C21.53c.13-.91.93-1.55%2C1.79-1.55%2C1%2C0%2C1.85.81%2C1.85%2C1.82s-.82%2C1.79-1.83%2C1.8c-1.1%2C0-1.96-.99-1.8-2.08h0ZM128%2C24.94h2.89c.08%2C0%2C.15.07.15.15v10.45c0%2C.08-.07.15-.15.15h-2.89c-.08%2C0-.15-.07-.15-.15v-10.45c0-.08.07-.15.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M132.73%2C30.32c0-3.33%2C2.36-5.7%2C5.95-5.7%2C1.3%2C0%2C2.41.28%2C3.22.72.05.03.08.08.08.13v2.54c0%2C.08-.07.15-.15.15h-.05s-.05%2C0-.07-.02c-.68-.39-1.66-.66-2.75-.66-1.76%2C0-2.98%2C1.12-2.98%2C2.84s1.17%2C2.86%2C3%2C2.86c1.09%2C0%2C2.05-.29%2C2.73-.68.02-.01.05-.02.07-.02h.04c.09%2C0%2C.15.07.15.15v2.54c0%2C.05-.03.11-.08.13-.8.42-1.9.72-3.19.72-3.63%2C0-5.97-2.39-5.97-5.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M144.19%2C20.76h2.83c.08%2C0%2C.15.07.15.15v14.62c0%2C.08-.07.15-.15.15h-2.83c-.08%2C0-.15-.07-.15-.15v-14.62c0-.08.07-.15.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M148.91%2C30.3c0-3.24%2C2.7-5.68%2C5.97-5.68s5.95%2C2.44%2C5.95%2C5.68-2.63%2C5.72-5.97%2C5.72-5.95-2.46-5.95-5.72ZM157.71%2C30.3c0-1.61-1.23-2.82-2.83-2.82s-2.85%2C1.21-2.85%2C2.82%2C1.25%2C2.84%2C2.83%2C2.84%2C2.85-1.21%2C2.85-2.84Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M162.87%2C25.05s-.02-.03-.02-.05v-2.77s0-.04.02-.05c.01-.01.03-.02.05-.02h1c.24%2C0%2C.45.04.62.13.17.09.3.2.38.35.09.15.13.31.13.48%2C0%2C.12-.02.24-.07.35-.05.11-.12.21-.22.3-.1.09-.22.15-.37.2l.77%2C1.02s.01.03.01.04c0%2C.01%2C0%2C.02-.01.03%2C0%2C0-.02.01-.04.01h-.7s-.04%2C0-.05-.01c-.01%2C0-.03-.02-.04-.04l-.61-.89h-.17v.87s0%2C.04-.02.05c-.01.01-.03.02-.05.02h-.57s-.04%2C0-.05-.02h0ZM164.23%2C23.42c.06-.06.1-.13.1-.23%2C0-.07-.02-.13-.05-.19-.03-.06-.08-.1-.15-.14-.07-.03-.15-.05-.24-.05h-.32v.68h.4c.12%2C0%2C.21-.03.27-.08h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M163.88%2C26.79c-1.68%2C0-3.05-1.36-3.05-3.04s1.37-3.04%2C3.05-3.04%2C3.05%2C1.36%2C3.05%2C3.04-1.37%2C3.04-3.05%2C3.04ZM163.88%2C21.36c-1.32%2C0-2.4%2C1.07-2.4%2C2.39s1.07%2C2.39%2C2.4%2C2.39%2C2.39-1.07%2C2.39-2.39-1.07-2.39-2.39-2.39Z%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="eureciclo"></a>
+  <a href="#" class="nav-support">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.28 11.85 19.79 19.79 0 01.22 3.2 2 2 0 012.2 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.09a16 16 0 006 6l.56-.56a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+    Falar com especialista
+  </a>
+</nav>
+
+<!-- ═══ CHECKOUT NAV ═══ -->
+<nav id="nav-checkout">
+  <div class="ck-logo"><img src="data:image/svg+xml,%3C%3Fxml%20version%3D%221.0%22%20encoding%3D%22UTF-8%22%3F%3E%0A%3Csvg%20id%3D%22Camada_2%22%20data-name%3D%22Camada%202%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20166.92%2056%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3Cstyle%3E%0A%20%20%20%20%20%20.cls-1%20%7B%0A%20%20%20%20%20%20%20%20fill%3A%20%2396c121%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%3C/style%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20id%3D%22Camada_1-2%22%20data-name%3D%22Camada%201%22%3E%0A%20%20%20%20%3Cg%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M28.26%2C26.68c0%2C2.36-1.92%2C4.27-4.3%2C4.27s-4.3-1.91-4.3-4.27%2C1.92-4.27%2C4.3-4.27%2C4.3%2C1.91%2C4.3%2C4.27Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M41.12%2C26.68c0%2C2.36-1.92%2C4.27-4.29%2C4.27s-4.3-1.91-4.3-4.27%2C1.92-4.27%2C4.3-4.27%2C4.29%2C1.91%2C4.29%2C4.27Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M60.41%2C34.73l-5.04-6.36c-.49-.64-1.29-.64-1.79%2C0l-5.11%2C6.59c-.49.64-.24%2C1.16.57%2C1.16h2.25c-3.26%2C8.62-11.87%2C14.47-21.39%2C14.04-10.71-.49-19.55-8.79-20.66-19.36h0v-1.7c0-.67-.54-1.21-1.21-1.21h-3.44c-.67%2C0-1.21.54-1.21%2C1.21%2C0%2C2.26.27%2C4.51.88%2C6.69%2C1.31%2C4.73%2C3.88%2C9.07%2C7.49%2C12.53%2C4.83%2C4.63%2C11.18%2C7.34%2C17.89%2C7.65%2C6.7.31%2C13.28-1.82%2C18.51-5.98%2C4.49-3.57%2C7.73-8.22%2C9.3-13.65l.06-.24h2.33c.81%2C0%2C1.07-.73.58-1.37h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M32.16.05C19.84-.7%2C7.76%2C7.1%2C3.2%2C17.23c-.02.04-.06.06-.1.06H.84c-.82%2C0-1.08.68-.58%2C1.32l5.2%2C6.67c.5.64%2C1.32.68%2C1.82.03l5.13-6.72c.5-.64.23-1.31-.59-1.31h-1.81c-.09%2C0-.14-.09-.1-.17%2C4.16-6.86%2C12.85-11.82%2C21.89-11.27%2C7.92.48%2C14.79%2C5.06%2C18.29%2C11.7%2C1.22%2C2.3%2C1.82%2C4.88%2C1.82%2C7.48%2C0%2C.41.33.74.74.74h4.6c.41%2C0%2C.74-.33.74-.74v-.3c0-2.11-.33-4.21-1.03-6.2C53.28%2C8.19%2C43.58.74%2C32.16.05h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M81.84%2C31.12h-8.13c-.09%2C0-.16.08-.15.18.38%2C2.16%2C2.15%2C3.07%2C4.12%2C3.07%2C1.37%2C0%2C2.45-.25%2C3.64-.87.02-.01.04-.02.07-.02h0c.08%2C0%2C.15.07.15.15v1.29c0%2C.05-.03.1-.07.13-1.23.71-2.51.97-4.07.97-3.51%2C0-5.8-2.2-5.8-5.64s2.44-5.62%2C5.42-5.62%2C5.14%2C1.89%2C5.14%2C4.83c0%2C.41-.05.98-.18%2C1.42-.02.06-.08.11-.14.11h0ZM80.38%2C29.3c-.08-1.67-1.21-2.99-3.34-2.99-1.61%2C0-3.13.98-3.48%2C3.11-.01.09.05.17.15.17h6.52c.08%2C0%2C.15-.07.15-.15v-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M84.11%2C31.27v-6.02c0-.08.07-.15.15-.15h1.76c.08%2C0%2C.15.07.15.15v5.85c0%2C1.97%2C1.04%2C3.01%2C2.89%2C3.01s2.89-1.06%2C2.89-2.99v-5.85c0-.08.07-.15.15-.15h1.76c.08%2C0%2C.15.07.15.15v6c0%2C3.01-2.02%2C4.7-4.97%2C4.7s-4.93-1.72-4.93-4.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M97.55%2C24.94h2.18c.07%2C0%2C.13.05.14.11l.28%2C1.07s.04.05.07.05h.08s.04-.01.06-.03c.62-.85%2C1.69-1.5%2C3.04-1.52h.21c.08%2C0%2C.15.07.15.15v2.71c0%2C.08-.07.15-.15.15h-.23c-1.47%2C0-2.89.78-2.89%2C2.92v4.98c0%2C.08-.07.15-.15.15h-2.78c-.08%2C0-.15-.07-.15-.15v-10.45c0-.08.07-.15.15-.15h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M115%2C31.23h-7.43c-.1%2C0-.17.09-.14.19.45%2C1.63%2C2.01%2C2.1%2C3.5%2C2.1s2.43-.21%2C3.54-.69c.02%2C0%2C.04-.01.06-.01h.03c.08%2C0%2C.15.07.15.15v2.03c0%2C.05-.03.1-.08.13-1.15.63-2.45.89-4.17.89-3.61%2C0-6.01-2.2-6.01-5.68s2.46-5.72%2C5.69-5.72%2C5.29%2C2.1%2C5.29%2C4.77c0%2C.56-.08%2C1.22-.3%2C1.75-.02.05-.08.09-.14.09h0ZM112.76%2C29.09c-.04-1.19-1-2.18-2.57-2.18-1.25%2C0-2.36.63-2.74%2C2.15-.02.09.05.19.14.19h5.02c.08%2C0%2C.15-.07.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M116.63%2C30.32c0-3.33%2C2.36-5.7%2C5.95-5.7%2C1.3%2C0%2C2.42.28%2C3.22.72.05.03.08.08.08.13v2.54c0%2C.08-.07.15-.15.15h-.05s-.05%2C0-.07-.02c-.68-.39-1.66-.66-2.75-.66-1.76%2C0-2.98%2C1.12-2.98%2C2.84s1.17%2C2.86%2C3%2C2.86c1.09%2C0%2C2.05-.29%2C2.73-.68.02-.01.05-.02.07-.02h.04c.08%2C0%2C.15.07.15.15v2.54c0%2C.05-.03.11-.08.13-.8.42-1.9.72-3.19.72-3.63%2C0-5.97-2.39-5.97-5.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M127.66%2C21.53c.13-.91.93-1.55%2C1.79-1.55%2C1%2C0%2C1.85.81%2C1.85%2C1.82s-.82%2C1.79-1.83%2C1.8c-1.1%2C0-1.96-.99-1.8-2.08h0ZM128%2C24.94h2.89c.08%2C0%2C.15.07.15.15v10.45c0%2C.08-.07.15-.15.15h-2.89c-.08%2C0-.15-.07-.15-.15v-10.45c0-.08.07-.15.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M132.73%2C30.32c0-3.33%2C2.36-5.7%2C5.95-5.7%2C1.3%2C0%2C2.41.28%2C3.22.72.05.03.08.08.08.13v2.54c0%2C.08-.07.15-.15.15h-.05s-.05%2C0-.07-.02c-.68-.39-1.66-.66-2.75-.66-1.76%2C0-2.98%2C1.12-2.98%2C2.84s1.17%2C2.86%2C3%2C2.86c1.09%2C0%2C2.05-.29%2C2.73-.68.02-.01.05-.02.07-.02h.04c.09%2C0%2C.15.07.15.15v2.54c0%2C.05-.03.11-.08.13-.8.42-1.9.72-3.19.72-3.63%2C0-5.97-2.39-5.97-5.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M144.19%2C20.76h2.83c.08%2C0%2C.15.07.15.15v14.62c0%2C.08-.07.15-.15.15h-2.83c-.08%2C0-.15-.07-.15-.15v-14.62c0-.08.07-.15.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M148.91%2C30.3c0-3.24%2C2.7-5.68%2C5.97-5.68s5.95%2C2.44%2C5.95%2C5.68-2.63%2C5.72-5.97%2C5.72-5.95-2.46-5.95-5.72ZM157.71%2C30.3c0-1.61-1.23-2.82-2.83-2.82s-2.85%2C1.21-2.85%2C2.82%2C1.25%2C2.84%2C2.83%2C2.84%2C2.85-1.21%2C2.85-2.84Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M162.87%2C25.05s-.02-.03-.02-.05v-2.77s0-.04.02-.05c.01-.01.03-.02.05-.02h1c.24%2C0%2C.45.04.62.13.17.09.3.2.38.35.09.15.13.31.13.48%2C0%2C.12-.02.24-.07.35-.05.11-.12.21-.22.3-.1.09-.22.15-.37.2l.77%2C1.02s.01.03.01.04c0%2C.01%2C0%2C.02-.01.03%2C0%2C0-.02.01-.04.01h-.7s-.04%2C0-.05-.01c-.01%2C0-.03-.02-.04-.04l-.61-.89h-.17v.87s0%2C.04-.02.05c-.01.01-.03.02-.05.02h-.57s-.04%2C0-.05-.02h0ZM164.23%2C23.42c.06-.06.1-.13.1-.23%2C0-.07-.02-.13-.05-.19-.03-.06-.08-.1-.15-.14-.07-.03-.15-.05-.24-.05h-.32v.68h.4c.12%2C0%2C.21-.03.27-.08h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M163.88%2C26.79c-1.68%2C0-3.05-1.36-3.05-3.04s1.37-3.04%2C3.05-3.04%2C3.05%2C1.36%2C3.05%2C3.04-1.37%2C3.04-3.05%2C3.04ZM163.88%2C21.36c-1.32%2C0-2.4%2C1.07-2.4%2C2.39s1.07%2C2.39%2C2.4%2C2.39%2C2.39-1.07%2C2.39-2.39-1.07-2.39-2.39-2.39Z%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="eureciclo"></div>
+  <div class="ck-step-label" id="ck-step-label">Etapa 1 de 4 — Escolha o plano</div>
+  <a href="#" class="ck-support">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.28 11.85 19.79 19.79 0 01.22 3.2 2 2 0 012.2 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.09a16 16 0 006 6l.56-.56a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+    Preciso de ajuda
+  </a>
+</nav>
+
+
+<!-- ═══ LANDING ═══ -->
+<div id="landing">
+
+  <!-- HERO -->
+  <div style="background:var(--white);border-bottom:1px solid var(--g200)">
+    <div class="hero-wrap">
+
+      <div class="hero-left">
+        <div class="badge" style="margin-bottom:22px">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+          Maior plataforma de economia circular do Brasil
+        </div>
+        <h1>Regularize a logística reversa da sua empresa com total segurança jurídica e estampe o selo mais reconhecido do Brasil!</h1>
+        <p class="sub">Cumpra as exigências da PNRS em poucos minutos com a maior plataforma de economia circular do Brasil. Operação 100% auditada, rastreável e garantida por lei.</p>
+        <div class="claims">
+          <div class="claim">
+            <div class="claim-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <span><strong>Assessoria jurídica inclusa</strong> — conformidade com a PNRS e legislação ambiental regional</span>
+          </div>
+          <div class="claim">
+            <div class="claim-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <span><strong>Terceirização da logística reversa</strong> — estruturamos, operamos e comprovamos por você</span>
+          </div>
+          <div class="claim">
+            <div class="claim-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <span><strong>Operação reconhecida por órgãos ambientais</strong> — relatórios auditáveis e rastreáveis</span>
+          </div>
+          <div class="claim">
+            <div class="claim-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <span><strong>Financiamento de cooperativas de reciclagem</strong> — impacto social real e mensurável</span>
+          </div>
+        </div>
+        <div class="hero-cta">
+          <button class="btn-green" onclick="startFlow()">
+            Contratar agora
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+          <button class="btn-ghost" onclick="document.getElementById('value-props').scrollIntoView({behavior:'smooth'})">
+            Entender a solução
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </div>
+        <div class="ux-note"><strong>Nota UX — Hero</strong>H1 e subhead são exatamente os do briefing do cliente. As 4 claims respondem às 5 perguntas do briefing: logística reversa, assessoria jurídica, comprovação auditável, reconhecimento por órgãos, financiamento de cooperativas.</div>
+      </div>
+
+      <!-- CALCULADORA -->
+      <div class="hero-right">
+        <div class="calc-head">Descubra qual plano é ideal para você</div>
+        <div class="calc-sub">Arraste o slider para ver a recomendação</div>
+        <div class="calc-mode">
+          <button id="mode-emb" class="on" onclick="setMode('emb')">Embalagens / mês</button>
+          <button id="mode-kg" onclick="setMode('kg')">Kg / ano</button>
+        </div>
+        <div class="range-block" id="block-emb">
+          <div class="range-label">
+            <span>Volume de embalagens por mês</span>
+            <span class="range-val" id="val-emb">800</span>
+          </div>
+          <input type="range" id="range-emb" min="0" max="10000" value="800" step="100" oninput="updateCalc()">
+        </div>
+        <div class="range-block" id="block-kg" style="display:none">
+          <div class="range-label">
+            <span>Peso total de embalagens por ano</span>
+            <span class="range-val" id="val-kg">1.000 kg</span>
+          </div>
+          <input type="range" id="range-kg" min="0" max="20000" value="1000" step="100" oninput="updateCalc()">
+        </div>
+        <div class="calc-result">
+          <div class="cr-left">
+            <div class="cr-label">Plano indicado para você</div>
+            <div class="cr-plan" id="cr-plan">Plano básico</div>
+            <div class="cr-price" id="cr-price">A partir de R$ 89,90/mês</div>
+          </div>
+          <button class="btn-calc" onclick="startFlowFromCalc()">Contratar →</button>
+        </div>
+        <div class="calc-help">Não sabe seu volume? <a href="#">Veja como calcular</a></div>
+        <div class="ux-note"><strong>Nota UX — Calculadora</strong>Slider com toggle embalagens/mês ou kg/ano. Recomenda em tempo real e carrega o plano pré-selecionado no checkout. Responde ao briefing: "explicar como o lead calcula o volume para que possa escolher o plano correto".</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MARQUEE -->
+  <div class="marquee-band">
+    <p class="marquee-label">+7.000 marcas que já confiam na eureciclo</p>
+    <div class="marquee-outer">
+      <div class="marquee-inner">
+        <div class="brand">brf</div><div class="brand">Britvic</div><div class="brand">PepsiCo</div><div class="brand">Unilever</div><div class="brand">Bob's</div><div class="brand">Italac</div><div class="brand">Nestlé</div><div class="brand">Ambev</div><div class="brand">Danone</div><div class="brand">L'Oréal</div><div class="brand">Kimberly-Clark</div><div class="brand">Heineken</div><div class="brand">JBS</div><div class="brand">Marfrig</div><div class="brand">Seara</div>
+        <div class="brand">brf</div><div class="brand">Britvic</div><div class="brand">PepsiCo</div><div class="brand">Unilever</div><div class="brand">Bob's</div><div class="brand">Italac</div><div class="brand">Nestlé</div><div class="brand">Ambev</div><div class="brand">Danone</div><div class="brand">L'Oréal</div><div class="brand">Kimberly-Clark</div><div class="brand">Heineken</div><div class="brand">JBS</div><div class="brand">Marfrig</div><div class="brand">Seara</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VALUE PROPS -->
+  <div class="value-section" id="value-props">
+    <div class="section-head">
+      <div class="eyebrow">O que você está contratando</div>
+      <h2>Muito mais do que um selo</h2>
+      <p class="section-sub">A eureciclo estrutura, opera e comprova toda a sua logística reversa — do começo ao fim.</p>
+    </div>
+    <div class="value-grid">
+      <div class="value-card">
+        <div class="value-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>Assessoria jurídica completa</h3>
+        <p>Sua empresa fica em conformidade com a PNRS e legislações estaduais. Emitimos laudos, relatórios e documentação auditável por órgãos ambientais.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><svg viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h3l4 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <h3>Terceirização da logística reversa</h3>
+        <p>Operamos toda a cadeia de coleta, triagem e destinação das embalagens. Rastreabilidade 100% comprovada com relatório de compensação ambiental.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+        <h3>Créditos de reciclagem auditados</h3>
+        <p>Cada embalagem compensada gera créditos rastreáveis e reconhecidos por órgãos como MAPA, ANVISA e sistemas estaduais de logística reversa.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+        <h3>Financiamento de cooperativas</h3>
+        <p>Sua contratação financia diretamente cooperativas de catadores. Impacto social real, mensurável e reportável em relatórios ESG e GRI.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h3>Relatórios e rastreabilidade</h3>
+        <p>Dados customizados sobre a compensação disponíveis em tempo real. Perfeito para relatórios ESG, GRI e auditorias externas.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg></div>
+        <h3>O selo mais reconhecido do Brasil</h3>
+        <p>Estampe o Selo eureciclo nas embalagens e comunique seu compromisso ambiental com a marca mais confiável do mercado.</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /landing -->
+
+<!-- ═══ CHECKOUT ═══ -->
+<div id="checkout">
+  <div class="ck-layout">
+
+    <!-- stepper -->
+    <div class="ck-stepper">
+      <div class="ck-si active" id="cs1" onclick="goTo(1)"><div class="ck-sn" id="csn1">1</div><div class="ck-sl">Escolha o plano</div></div>
+      <div class="ck-div"></div>
+      <div class="ck-si" id="cs2" onclick="goTo(2)"><div class="ck-sn" id="csn2">2</div><div class="ck-sl">Escolha o selo</div></div>
+      <div class="ck-div"></div>
+      <div class="ck-si" id="cs3" onclick="goTo(3)"><div class="ck-sn" id="csn3">3</div><div class="ck-sl">Cadastro</div></div>
+      <div class="ck-div"></div>
+      <div class="ck-si" id="cs4" onclick="goTo(4)"><div class="ck-sn" id="csn4">4</div><div class="ck-sl">Pagamento</div></div>
+    </div>
+
+    <!-- COLUNA PRINCIPAL -->
+    <div>
+
+      <!-- ETAPA 1: PLANO -->
+      <div class="panel on" id="panel-1">
+        <div class="card">
+          <div class="ck-eyebrow">Etapa 1 de 4</div>
+          <h2>Escolha o plano ideal para o seu negócio</h2>
+          <p class="desc">Selecione com base no volume de embalagens da sua empresa. Use o slider abaixo se tiver dúvida.</p>
+          <div class="calc-inline">
+            <div class="calc-inline-title">🔢 Use o slider para descobrir seu plano</div>
+            <div class="ci-row">
+              <div>
+                <div class="ci-label">Embalagens/mês · <span class="ci-val" id="ci-emb">800</span></div>
+                <input type="range" id="ci-range-emb" min="0" max="10000" value="800" step="100" oninput="updateInlineCalc()">
+              </div>
+              <div>
+                <div class="ci-label">Kg/ano · <span class="ci-val" id="ci-kg">1.000</span></div>
+                <input type="range" id="ci-range-kg" min="0" max="20000" value="1000" step="100" oninput="updateInlineCalc()">
+              </div>
+            </div>
+            <div class="ci-result" id="ci-result">📌 Plano indicado: <strong>Básico</strong> — até 800 embalagens/mês ou 1.000 kg/ano</div>
+          </div>
+          <div class="plans-grid">
+            <div class="plan-card sel" id="plan-basico" onclick="selPlan(this,'basico')">
+              <div class="plan-badge">Mais contratado</div>
+              <div class="plan-name">Plano básico</div>
+              <div class="plan-from">A partir de</div>
+              <div class="plan-price">R$ 89,90</div>
+              <div class="plan-period">/mês · Em até 12x</div>
+              <div class="plan-desc">Para empresas que comercializam até <strong>800 embalagens</strong>/mês ou <strong>1.000 kg</strong>/ano.</div>
+            </div>
+            <div class="plan-card" id="plan-micro" onclick="selPlan(this,'micro')">
+              <div class="plan-name">Plano microempresa</div>
+              <div class="plan-from">A partir de</div>
+              <div class="plan-price">R$ 159,90</div>
+              <div class="plan-period">/mês · Em até 12x</div>
+              <div class="plan-desc">Para empresas entre <strong>801 e 4.000 embalagens</strong>/mês ou <strong>1.001 a 5.000 kg</strong>/ano.</div>
+            </div>
+            <div class="plan-card" id="plan-pequena" onclick="selPlan(this,'pequena')">
+              <div class="plan-name">Plano pequena empresa</div>
+              <div class="plan-from">A partir de</div>
+              <div class="plan-price">R$ 249,90</div>
+              <div class="plan-period">/mês · Em até 12x</div>
+              <div class="plan-desc">Para empresas entre <strong>4.001 e 8.000 embalagens</strong>/mês ou <strong>5.001 a 10.000 kg</strong>/ano.</div>
+            </div>
+          </div>
+          <div class="plan-enterprise">
+            <div>
+              <div class="ent-name">Médias e grandes empresas</div>
+              <div class="ent-desc">Acima de <strong style="color:rgba(255,255,255,.7)">8.000 embalagens/mês</strong> ou <strong style="color:rgba(255,255,255,.7)">10.000 kg/ano</strong>. Solução customizada com gerente de conta dedicado.</div>
+            </div>
+            <a class="btn-wa" href="https://wa.me/5511999999999?text=Ol%C3%A1%2C%20tenho%20interesse%20na%20solu%C3%A7%C3%A3o%20eureciclo%20para%20m%C3%A9dias%20e%20grandes%20empresas." target="_blank">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+              Falar no WhatsApp
+            </a>
+          </div>
+          <div class="ux-note"><strong>Nota UX — Enterprise → WhatsApp</strong>Briefing: "redirecionar direto para WhatsApp do comercial, com pré-qualificação automatizada". Link com mensagem pré-formatada. A pré-qualificação (ICP + dados) é feita via Neppo dentro do fluxo de WhatsApp.</div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-green" onclick="goTo(2)">Continuar — Escolher o selo <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+
+      <!-- ETAPA 2: SELO -->
+      <div class="panel" id="panel-2">
+        <div class="card">
+          <div class="ck-eyebrow">Etapa 2 de 4</div>
+          <h2>Selecione seu selo eureciclo</h2>
+          <p class="desc">O selo eureciclo é o de reciclagem mais reconhecido do país. Leve esse atributo de comunicação para suas embalagens e canais.</p>
+          <div class="selos-grid">
+            <div class="selo-card sel" id="selo-original" onclick="selSelo(this,'original','Selo Original')">
+              <div class="selo-top"><div class="selo-circle"><div class="selo-ring"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 8v4l2.5 2.5"/></svg></div><div class="selo-tagline">eureciclo<br>incentivando<br>a reciclagem</div></div></div>
+              <div class="selo-body"><div class="selo-name">Selo Original <span class="selo-rec">Mais escolhido</span></div><div class="selo-desc">Para empresas que querem cumprir a meta mínima exigida por lei.</div></div>
+            </div>
+            <div class="selo-card" id="selo-100" onclick="selSelo(this,'100','Selo 100%')">
+              <div class="selo-top"><div class="selo-circle"><div class="selo-ring"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M8 12h8"/></svg></div><div class="selo-tagline">eureciclo<br>1 produto =<br>1 embalagem</div></div></div>
+              <div class="selo-body"><div class="selo-name">Selo 100%</div><div class="selo-desc">A cada produto vendido, 1 outra embalagem é reciclada.</div></div>
+            </div>
+            <div class="selo-card" id="selo-200" onclick="selSelo(this,'200','Selo 200%')">
+              <div class="selo-top"><div class="selo-circle"><div class="selo-ring"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><div class="selo-tagline">eureciclo<br>1 produto =<br>2 embalagens</div></div></div>
+              <div class="selo-body"><div class="selo-name">Selo 200%</div><div class="selo-desc">A cada produto vendido, 2 outras embalagens são recicladas.</div></div>
+            </div>
+          </div>
+          <table class="comp-table">
+            <thead><tr><th>Benefícios incluídos</th><th>Original</th><th>100%</th><th>200%</th></tr></thead>
+            <tbody>
+              <tr><td>Central de conteúdos eureciclo</td><td>✅</td><td>✅</td><td>✅</td></tr>
+              <tr><td>Acesso 24h à área do cliente</td><td>✅</td><td>✅</td><td>✅</td></tr>
+              <tr><td>Newsletter sobre legislação</td><td>✅</td><td>✅</td><td>✅</td></tr>
+              <tr><td>Relatório de impacto customizado</td><td>✅</td><td>✅</td><td>✅</td></tr>
+              <tr><td>Suporte personalizado</td><td>—</td><td>✅</td><td>✅</td></tr>
+              <tr><td>Masterclass de comunicação</td><td>—</td><td>✅</td><td>✅</td></tr>
+              <tr><td>Sua marca no site eureciclo</td><td>—</td><td>—</td><td>✅</td></tr>
+              <tr><td>Treinamento para colaboradores</td><td>—</td><td>—</td><td>✅</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="step-nav">
+          <button class="btn-outline" onclick="goTo(1)">← Voltar</button>
+          <button class="btn-green" onclick="goTo(3)">Continuar — Cadastro <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+
+      <!-- ETAPA 3: CADASTRO -->
+      <div class="panel" id="panel-3">
+        <div class="card">
+          <div class="ck-eyebrow">Etapa 3 de 4</div>
+          <h2>Cadastro</h2>
+          <p class="desc">O preenchimento correto dos campos é importante para emitirmos os contratos e documentos corretamente para envio do relatório de compensação ambiental.</p>
+          <div class="form-grid">
+            <div class="fg full"><label>CNPJ contratante <span class="req">*</span></label><input type="text" placeholder="00.000.000/0000-00"></div>
+            <div class="fg full"><label>Nome do representante legal <span class="req">*</span></label><input type="text" placeholder="Ex: Roberto Mesquita"></div>
+            <div class="fg"><label>E-mail do representante legal <span class="req">*</span></label><input type="email" placeholder="email@exemplo.com"></div>
+            <div class="fg"><label>Telefone do representante legal <span class="req">*</span></label><input type="text" placeholder="(00) 00000-0000"></div>
+            <div class="fg full"><label>CPF do representante legal <span class="req">*</span></label><input type="text" placeholder="000.000.000-00"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Dados de comercialização</h2>
+          <p class="desc">O preenchimento dos campos abaixo é importante para o registro da sua compra e o reporte a órgãos ambientais, tal qual a compensação adequada de seus passivos.</p>
+          <div class="form-grid">
+            <div class="fg"><label>Estados comercializados <span class="req">*</span></label><select><option value="">Selecione os estados</option><option>São Paulo</option><option>Rio de Janeiro</option><option>Minas Gerais</option><option>Paraná</option><option>Rio Grande do Sul</option><option>Todos os estados</option></select></div>
+            <div class="fg"><label>Anos base <span class="req">*</span></label><select><option value="">Selecione os anos</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option></select></div>
+          </div>
+          <div style="font-size:12px;color:var(--g400);margin-top:4px;font-family:'Raleway',sans-serif">Anos em que sua empresa comercializou embalagens e deseja compensar</div>
+          <hr class="sep">
+          <div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:3px;font-family:'Darker Grotesque',sans-serif">Materiais comercializados <span class="req">*</span></div>
+          <div style="font-size:12px;color:var(--g400);margin-bottom:10px;font-family:'Raleway',sans-serif">Selecione todos os materiais que compõem as embalagens dos seus produtos.</div>
+          <div class="mat-grid">
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Papel</span><span class="mat-sub">Papéis rígidos, papéis flexíveis, papelão, embalagens cartonadas, outros.</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Plástico</span><span class="mat-sub">PPET, PEAD, PVC, PBBD, PP, PS, BOPP, outros.</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Vidro</span><span class="mat-sub">Vidros em geral.</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Aço e ferro</span><span class="mat-sub">Enlatados de alimentos, aços e ferros em geral.</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Alumínio</span><span class="mat-sub">Latas de refrigerante, embalagens de comida, bandeja metálica descartável.</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Embalagem de tinta — aço</span><span class="mat-sub">Embalagens de tintas e vernizes feitas de aço.</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Embalagem de tinta — plástico</span><span class="mat-sub">Embalagens de tintas e vernizes feitas de plástico (PP, PEAD...).</span></div></label>
+            <label class="mat"><input type="checkbox"><div><span class="mat-name">Embalagem de tinta — papel</span><span class="mat-sub">Embalagens de tintas feitas de papelão ou outros papéis.</span></div></label>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-outline" onclick="goTo(2)">← Voltar</button>
+          <button class="btn-green" onclick="goTo(4)">Continuar — Pagamento <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+
+      <!-- ETAPA 4: PAGAMENTO -->
+      <div class="panel" id="panel-4">
+        <div class="card">
+          <div class="ck-eyebrow">Etapa 4 de 4</div>
+          <h2>Como você prefere pagar?</h2>
+          <p class="desc">Escolha a forma de pagamento mais conveniente para a sua empresa.</p>
+          <div class="pay-tabs">
+            <button class="pay-tab on" onclick="selPay(event,'cc')">💳 Cartão de crédito</button>
+            <button class="pay-tab" onclick="selPay(event,'pix')">⚡ Pix</button>
+            <button class="pay-tab" onclick="selPay(event,'boleto')">📄 Boleto</button>
+          </div>
+          <div class="pay-panel on" id="pay-cc">
+            <div class="brands"><div class="brand-chip">Visa</div><div class="brand-chip">Master</div><div class="brand-chip">Amex</div><div class="brand-chip">Elo</div></div>
+            <div class="cc-grid">
+              <div class="fg cc-full"><label>Número do cartão <span class="req">*</span></label><input type="text" placeholder="0000 0000 0000 0000"></div>
+              <div class="fg cc-full"><label>Nome no cartão <span class="req">*</span></label><input type="text" placeholder="Como aparece no cartão"></div>
+              <div class="fg"><label>Validade <span class="req">*</span></label><input type="text" placeholder="MM/AA"></div>
+              <div class="fg"><label>CVV <span class="req">*</span></label><input type="text" placeholder="000"></div>
+              <div class="fg cc-full"><label>Parcelamento</label><select id="cc-parcel"><option>12x de R$ 89,90 (sem juros) — Total R$ 1.078,80</option><option>1x de R$ 1.062,62 (desconto 1,5% à vista)</option><option>6x de R$ 179,80</option></select></div>
+            </div>
+          </div>
+          <div class="pay-panel" id="pay-pix">
+            <div class="pix-center">
+              <div style="font-size:13px;color:var(--g400);font-family:'Raleway',sans-serif">Valor com desconto de 1,5% à vista</div>
+              <div class="pix-amt" id="pix-val">R$ 1.062,62</div>
+              <div style="font-size:13px;color:var(--g400);margin-bottom:16px;font-family:'Raleway',sans-serif">Valor após dedução do imposto retido</div>
+              <div class="pix-qr">QR Code<br>gerado aqui</div>
+              <button class="btn-pix">📋 Copiar código Pix</button>
+            </div>
+          </div>
+          <div class="pay-panel" id="pay-boleto">
+            <div class="boleto-warn"><strong>⚠️ Atenção ao prazo</strong>O boleto vence em 3 dias úteis. Após o vencimento, o pedido é cancelado automaticamente.</div>
+            <div class="form-grid"><div class="fg full"><label>E-mail para receber o boleto <span class="req">*</span></label><input type="email" placeholder="financeiro@suaempresa.com.br"></div></div>
+            <div style="font-size:13px;color:var(--g400);margin-top:12px;font-family:'Raleway',sans-serif">O boleto será emitido no valor de <strong style="color:var(--navy)" id="boleto-val">R$ 1.078,80</strong>.</div>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-outline" onclick="goTo(3)">← Voltar</button>
+          <button class="btn-green" onclick="goTo(5)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg> Finalizar contratação</button>
+        </div>
+      </div>
+
+      <!-- ETAPA 5: CONFIRMAÇÃO -->
+      <div class="panel" id="panel-5">
+        <div class="card">
+          <div class="success">
+            <div class="success-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <h2>Pedido realizado com sucesso! 🎉</h2>
+            <p>Sua empresa está pronta para regularizar a logística reversa e estampar o <strong>Selo eureciclo</strong> nas embalagens.</p>
+            <div style="font-size:13px;color:var(--g400);margin-top:4px;font-family:'Raleway',sans-serif">Um e-mail de confirmação foi enviado para o endereço cadastrado.</div>
+            <div class="next-steps">
+              <div class="ns"><div class="ns-num">Próximo passo 1</div><h4>Ativação em até 24h</h4><p>Após confirmação do pagamento, sua conta é ativada e você recebe acesso à área do cliente.</p></div>
+              <div class="ns"><div class="ns-num">Próximo passo 2</div><h4>Receba o arquivo do selo</h4><p>O arquivo do Selo eureciclo estará disponível para download na área do cliente após a ativação.</p></div>
+              <div class="ns"><div class="ns-num">Próximo passo 3</div><h4>Aplique nas embalagens</h4><p>Use o selo nas embalagens e materiais de comunicação conforme as diretrizes enviadas por e-mail.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /main col -->
+
+    <!-- SIDEBAR -->
+    <div>
+      <div class="summary">
+        <div class="sum-plan" id="sum-plan">Plano básico</div>
+        <div class="sum-install">Em até 12x de</div>
+        <div class="sum-price" id="sum-price">R$ 89,90</div>
+        <div class="sum-period">/mês</div>
+        <hr class="sum-sep">
+        <div class="sum-row"><span>Valor total bruto</span><span id="sum-bruto">R$ 1.078,80</span></div>
+        <div class="sum-row"><span>Valor total líquido</span><span class="sum-green" id="sum-liq">R$ 1.062,62</span></div>
+        <div class="sum-tax">Valor após dedução do imposto retido (1,5%)</div>
+        <div class="sum-row" id="sum-selo-row" style="display:none"><span>Selo</span><span class="sum-selo-tag" id="sum-selo">Selo Original</span></div>
+        <button class="btn-sum-go" id="btn-sum-go" onclick="nextStep()">Continuar <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+        <button class="btn-sum-back" onclick="prevStep()">Voltar</button>
+        <div class="sum-includes">
+          <strong>✅ Incluso no plano</strong>
+          <p>Licença do Selo eureciclo · Gestão da logística reversa · Relatório de compensação ambiental · Conformidade com a legislação nacional</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /checkout -->
+
+<footer>
+  <div class="foot-logo"><img src="data:image/svg+xml,%3C%3Fxml%20version%3D%221.0%22%20encoding%3D%22UTF-8%22%3F%3E%0A%3Csvg%20id%3D%22Camada_2%22%20data-name%3D%22Camada%202%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20166.92%2056%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3Cstyle%3E%0A%20%20%20%20%20%20.cls-1%20%7B%0A%20%20%20%20%20%20%20%20fill%3A%20%2396c121%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%3C/style%3E%0A%20%20%3C/defs%3E%0A%20%20%3Cg%20id%3D%22Camada_1-2%22%20data-name%3D%22Camada%201%22%3E%0A%20%20%20%20%3Cg%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M28.26%2C26.68c0%2C2.36-1.92%2C4.27-4.3%2C4.27s-4.3-1.91-4.3-4.27%2C1.92-4.27%2C4.3-4.27%2C4.3%2C1.91%2C4.3%2C4.27Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M41.12%2C26.68c0%2C2.36-1.92%2C4.27-4.29%2C4.27s-4.3-1.91-4.3-4.27%2C1.92-4.27%2C4.3-4.27%2C4.29%2C1.91%2C4.29%2C4.27Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20class%3D%22cls-1%22%20d%3D%22M60.41%2C34.73l-5.04-6.36c-.49-.64-1.29-.64-1.79%2C0l-5.11%2C6.59c-.49.64-.24%2C1.16.57%2C1.16h2.25c-3.26%2C8.62-11.87%2C14.47-21.39%2C14.04-10.71-.49-19.55-8.79-20.66-19.36h0v-1.7c0-.67-.54-1.21-1.21-1.21h-3.44c-.67%2C0-1.21.54-1.21%2C1.21%2C0%2C2.26.27%2C4.51.88%2C6.69%2C1.31%2C4.73%2C3.88%2C9.07%2C7.49%2C12.53%2C4.83%2C4.63%2C11.18%2C7.34%2C17.89%2C7.65%2C6.7.31%2C13.28-1.82%2C18.51-5.98%2C4.49-3.57%2C7.73-8.22%2C9.3-13.65l.06-.24h2.33c.81%2C0%2C1.07-.73.58-1.37h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M32.16.05C19.84-.7%2C7.76%2C7.1%2C3.2%2C17.23c-.02.04-.06.06-.1.06H.84c-.82%2C0-1.08.68-.58%2C1.32l5.2%2C6.67c.5.64%2C1.32.68%2C1.82.03l5.13-6.72c.5-.64.23-1.31-.59-1.31h-1.81c-.09%2C0-.14-.09-.1-.17%2C4.16-6.86%2C12.85-11.82%2C21.89-11.27%2C7.92.48%2C14.79%2C5.06%2C18.29%2C11.7%2C1.22%2C2.3%2C1.82%2C4.88%2C1.82%2C7.48%2C0%2C.41.33.74.74.74h4.6c.41%2C0%2C.74-.33.74-.74v-.3c0-2.11-.33-4.21-1.03-6.2C53.28%2C8.19%2C43.58.74%2C32.16.05h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M81.84%2C31.12h-8.13c-.09%2C0-.16.08-.15.18.38%2C2.16%2C2.15%2C3.07%2C4.12%2C3.07%2C1.37%2C0%2C2.45-.25%2C3.64-.87.02-.01.04-.02.07-.02h0c.08%2C0%2C.15.07.15.15v1.29c0%2C.05-.03.1-.07.13-1.23.71-2.51.97-4.07.97-3.51%2C0-5.8-2.2-5.8-5.64s2.44-5.62%2C5.42-5.62%2C5.14%2C1.89%2C5.14%2C4.83c0%2C.41-.05.98-.18%2C1.42-.02.06-.08.11-.14.11h0ZM80.38%2C29.3c-.08-1.67-1.21-2.99-3.34-2.99-1.61%2C0-3.13.98-3.48%2C3.11-.01.09.05.17.15.17h6.52c.08%2C0%2C.15-.07.15-.15v-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M84.11%2C31.27v-6.02c0-.08.07-.15.15-.15h1.76c.08%2C0%2C.15.07.15.15v5.85c0%2C1.97%2C1.04%2C3.01%2C2.89%2C3.01s2.89-1.06%2C2.89-2.99v-5.85c0-.08.07-.15.15-.15h1.76c.08%2C0%2C.15.07.15.15v6c0%2C3.01-2.02%2C4.7-4.97%2C4.7s-4.93-1.72-4.93-4.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M97.55%2C24.94h2.18c.07%2C0%2C.13.05.14.11l.28%2C1.07s.04.05.07.05h.08s.04-.01.06-.03c.62-.85%2C1.69-1.5%2C3.04-1.52h.21c.08%2C0%2C.15.07.15.15v2.71c0%2C.08-.07.15-.15.15h-.23c-1.47%2C0-2.89.78-2.89%2C2.92v4.98c0%2C.08-.07.15-.15.15h-2.78c-.08%2C0-.15-.07-.15-.15v-10.45c0-.08.07-.15.15-.15h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M115%2C31.23h-7.43c-.1%2C0-.17.09-.14.19.45%2C1.63%2C2.01%2C2.1%2C3.5%2C2.1s2.43-.21%2C3.54-.69c.02%2C0%2C.04-.01.06-.01h.03c.08%2C0%2C.15.07.15.15v2.03c0%2C.05-.03.1-.08.13-1.15.63-2.45.89-4.17.89-3.61%2C0-6.01-2.2-6.01-5.68s2.46-5.72%2C5.69-5.72%2C5.29%2C2.1%2C5.29%2C4.77c0%2C.56-.08%2C1.22-.3%2C1.75-.02.05-.08.09-.14.09h0ZM112.76%2C29.09c-.04-1.19-1-2.18-2.57-2.18-1.25%2C0-2.36.63-2.74%2C2.15-.02.09.05.19.14.19h5.02c.08%2C0%2C.15-.07.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M116.63%2C30.32c0-3.33%2C2.36-5.7%2C5.95-5.7%2C1.3%2C0%2C2.42.28%2C3.22.72.05.03.08.08.08.13v2.54c0%2C.08-.07.15-.15.15h-.05s-.05%2C0-.07-.02c-.68-.39-1.66-.66-2.75-.66-1.76%2C0-2.98%2C1.12-2.98%2C2.84s1.17%2C2.86%2C3%2C2.86c1.09%2C0%2C2.05-.29%2C2.73-.68.02-.01.05-.02.07-.02h.04c.08%2C0%2C.15.07.15.15v2.54c0%2C.05-.03.11-.08.13-.8.42-1.9.72-3.19.72-3.63%2C0-5.97-2.39-5.97-5.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M127.66%2C21.53c.13-.91.93-1.55%2C1.79-1.55%2C1%2C0%2C1.85.81%2C1.85%2C1.82s-.82%2C1.79-1.83%2C1.8c-1.1%2C0-1.96-.99-1.8-2.08h0ZM128%2C24.94h2.89c.08%2C0%2C.15.07.15.15v10.45c0%2C.08-.07.15-.15.15h-2.89c-.08%2C0-.15-.07-.15-.15v-10.45c0-.08.07-.15.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M132.73%2C30.32c0-3.33%2C2.36-5.7%2C5.95-5.7%2C1.3%2C0%2C2.41.28%2C3.22.72.05.03.08.08.08.13v2.54c0%2C.08-.07.15-.15.15h-.05s-.05%2C0-.07-.02c-.68-.39-1.66-.66-2.75-.66-1.76%2C0-2.98%2C1.12-2.98%2C2.84s1.17%2C2.86%2C3%2C2.86c1.09%2C0%2C2.05-.29%2C2.73-.68.02-.01.05-.02.07-.02h.04c.09%2C0%2C.15.07.15.15v2.54c0%2C.05-.03.11-.08.13-.8.42-1.9.72-3.19.72-3.63%2C0-5.97-2.39-5.97-5.7h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M144.19%2C20.76h2.83c.08%2C0%2C.15.07.15.15v14.62c0%2C.08-.07.15-.15.15h-2.83c-.08%2C0-.15-.07-.15-.15v-14.62c0-.08.07-.15.15-.15Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M148.91%2C30.3c0-3.24%2C2.7-5.68%2C5.97-5.68s5.95%2C2.44%2C5.95%2C5.68-2.63%2C5.72-5.97%2C5.72-5.95-2.46-5.95-5.72ZM157.71%2C30.3c0-1.61-1.23-2.82-2.83-2.82s-2.85%2C1.21-2.85%2C2.82%2C1.25%2C2.84%2C2.83%2C2.84%2C2.85-1.21%2C2.85-2.84Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M162.87%2C25.05s-.02-.03-.02-.05v-2.77s0-.04.02-.05c.01-.01.03-.02.05-.02h1c.24%2C0%2C.45.04.62.13.17.09.3.2.38.35.09.15.13.31.13.48%2C0%2C.12-.02.24-.07.35-.05.11-.12.21-.22.3-.1.09-.22.15-.37.2l.77%2C1.02s.01.03.01.04c0%2C.01%2C0%2C.02-.01.03%2C0%2C0-.02.01-.04.01h-.7s-.04%2C0-.05-.01c-.01%2C0-.03-.02-.04-.04l-.61-.89h-.17v.87s0%2C.04-.02.05c-.01.01-.03.02-.05.02h-.57s-.04%2C0-.05-.02h0ZM164.23%2C23.42c.06-.06.1-.13.1-.23%2C0-.07-.02-.13-.05-.19-.03-.06-.08-.1-.15-.14-.07-.03-.15-.05-.24-.05h-.32v.68h.4c.12%2C0%2C.21-.03.27-.08h0Z%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M163.88%2C26.79c-1.68%2C0-3.05-1.36-3.05-3.04s1.37-3.04%2C3.05-3.04%2C3.05%2C1.36%2C3.05%2C3.04-1.37%2C3.04-3.05%2C3.04ZM163.88%2C21.36c-1.32%2C0-2.4%2C1.07-2.4%2C2.39s1.07%2C2.39%2C2.4%2C2.39%2C2.39-1.07%2C2.39-2.39-1.07-2.39-2.39-2.39Z%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="eureciclo"></div>
+  <div class="foot-links"><a href="#">Política de Privacidade</a><a href="#">Termos de Uso</a><a href="#">Suporte</a></div>
+  <div>© 2025 eureciclo. Todos os direitos reservados.</div>
+</footer>
+
+<!-- ═══ CHATBOT ═══ -->
+<button class="chat-btn" onclick="toggleChat()">💬 Tire suas dúvidas</button>
+<div class="chat-popup" id="chat-popup">
+  <div class="chat-head">
+    <div class="chat-avatar">🤖</div>
+    <div class="chat-head-info"><strong>Assistente eureciclo</strong><span>Resposta em segundos · online agora</span></div>
+  </div>
+  <div class="chat-msgs" id="chat-msgs">
+    <div class="msg bot">Olá! 👋 Posso responder suas dúvidas sobre a solução, planos e contratação. Como posso te ajudar?</div>
+    <div class="msg bot">Experimente perguntar:<br>• O que é logística reversa?<br>• Qual a diferença entre os selos?<br>• A eureciclo é reconhecida por órgãos ambientais?</div>
+  </div>
+  <div class="chat-foot">
+    <input class="chat-input" id="chat-input" type="text" placeholder="Digite sua dúvida..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <button class="chat-send" onclick="sendMsg()">Enviar</button>
+  </div>
+  <div class="chat-powered">⚡ Powered by Neppo IA</div>
+</div>
+
+<!-- ═══ UX FAB ═══ -->
+<button class="ux-fab" onclick="toggleUX()">
+  <div class="ux-dot"></div>
+  <span id="ux-label">Ver notas de UX</span>
+</button>
+
+<script>
+const PLANS = {
+  basico:  {name:'Plano básico',         price:'R$ 89,90', bruto:'R$ 1.078,80', liq:'R$ 1.062,62'},
+  micro:   {name:'Plano microempresa',   price:'R$ 159,90',bruto:'R$ 1.918,80', liq:'R$ 1.890,02'},
+  pequena: {name:'Plano pequena empresa',price:'R$ 249,90',bruto:'R$ 2.998,80', liq:'R$ 2.953,82'},
+};
+const THRESHOLDS = [
+  {maxEmb:800,  maxKg:1000,  id:'basico',  label:'Básico',          desc:'até 800 embalagens/mês ou 1.000 kg/ano'},
+  {maxEmb:4000, maxKg:5000,  id:'micro',   label:'Microempresa',    desc:'até 4.000 embalagens/mês ou 5.000 kg/ano'},
+  {maxEmb:8000, maxKg:10000, id:'pequena', label:'Pequena empresa', desc:'até 8.000 embalagens/mês ou 10.000 kg/ano'},
+  {maxEmb:1e9,  maxKg:1e9,   id:'ent',     label:'Médias e grandes',desc:'acima de 8.000 embalagens/mês'},
+];
+const STEP_LABELS = {
+  1:'Etapa 1 de 4 — Escolha o plano',
+  2:'Etapa 2 de 4 — Escolha o selo',
+  3:'Etapa 3 de 4 — Cadastro',
+  4:'Etapa 4 de 4 — Pagamento',
+  5:'Contratação concluída',
+};
+const BOT = {
+  'logística reversa':'A logística reversa é o processo pelo qual empresas devem dar destinação adequada às embalagens dos seus produtos após o uso. A eureciclo cuida de toda essa operação por você! ♻️',
+  'selo':'A eureciclo tem 3 selos: <b>Original</b> (meta mínima legal), <b>100%</b> (cada produto = 1 embalagem reciclada) e <b>200%</b> (cada produto = 2 embalagens recicladas).',
+  'crédito':'Sim! Ao contratar a eureciclo você adquire créditos de reciclagem rastreáveis, representando embalagens efetivamente recicladas por cooperativas parceiras.',
+  'pnrs':'A PNRS obriga empresas a implementar logística reversa para suas embalagens. A eureciclo garante 100% de conformidade.',
+  'reconhecida':'Sim! A eureciclo é reconhecida por MAPA, ANVISA e sistemas estaduais. Todos os relatórios são auditáveis e rastreáveis.',
+  'cooperativa':'Sua contratação financia diretamente cooperativas de catadores. Impacto social real, mensurável e reportável em relatórios ESG.',
+  '_':'Boa pergunta! Posso te conectar a um especialista pelo WhatsApp, ou você pode continuar a contratação online. 😊',
+};
+
+let step = 0;
+let calcMode = 'emb';
+let pendingPlan = null;
+
+/* CALC HERO */
+function setMode(m) {
+  calcMode = m;
+  document.getElementById('block-emb').style.display = m==='emb'?'block':'none';
+  document.getElementById('block-kg').style.display  = m==='kg' ?'block':'none';
+  document.getElementById('mode-emb').classList.toggle('on', m==='emb');
+  document.getElementById('mode-kg').classList.toggle('on',  m==='kg');
+  updateCalc();
+}
+function updateCalc() {
+  const emb = +document.getElementById('range-emb').value;
+  const kg  = +document.getElementById('range-kg').value;
+  document.getElementById('val-emb').textContent = emb.toLocaleString('pt-BR');
+  document.getElementById('val-kg').textContent  = kg.toLocaleString('pt-BR')+' kg';
+  const val = calcMode==='emb' ? emb : kg;
+  const key = calcMode==='emb' ? 'maxEmb' : 'maxKg';
+  const t = THRESHOLDS.find(x => val <= x[key]);
+  document.getElementById('cr-plan').textContent  = 'Plano '+t.label;
+  document.getElementById('cr-price').textContent = t.id==='ent' ? 'Fale com nosso comercial' : 'A partir de '+(PLANS[t.id]?.price)+'/mês';
+  pendingPlan = t.id === 'ent' ? 'basico' : t.id;
+}
+function startFlowFromCalc() { startFlow(pendingPlan||'basico'); }
+
+function startFlow(preselect) {
+  document.getElementById('landing').style.display        = 'none';
+  document.getElementById('nav-landing').style.display    = 'none';
+  document.getElementById('checkout').style.display       = 'block';
+  document.getElementById('nav-checkout').classList.add('on');
+  step = 1;
+  renderStep();
+  if (preselect && PLANS[preselect]) {
+    const el = document.getElementById('plan-'+preselect);
+    if (el) selPlan(el, preselect);
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* CALC INLINE */
+function updateInlineCalc() {
+  const emb = +document.getElementById('ci-range-emb').value;
+  const kg  = +document.getElementById('ci-range-kg').value;
+  document.getElementById('ci-emb').textContent = emb.toLocaleString('pt-BR');
+  document.getElementById('ci-kg').textContent  = kg.toLocaleString('pt-BR');
+  const tEmb = THRESHOLDS.find(x => emb <= x.maxEmb);
+  const tKg  = THRESHOLDS.find(x => kg  <= x.maxKg);
+  const t = THRESHOLDS[Math.max(THRESHOLDS.indexOf(tEmb), THRESHOLDS.indexOf(tKg))];
+  const res = document.getElementById('ci-result');
+  if (t.id === 'ent') {
+    res.innerHTML = '📌 Volume acima dos planos online — <strong>Fale com nosso comercial</strong>';
+  } else {
+    res.innerHTML = '📌 Plano indicado: <strong>'+t.label+'</strong> — '+t.desc;
+    const el = document.getElementById('plan-'+t.id);
+    if (el) selPlan(el, t.id);
+  }
+}
+
+/* NAVEGAÇÃO */
+function goTo(s) {
+  if (s < 1 || s > 5) return;
+  document.getElementById('panel-'+step)?.classList.remove('on');
+  step = s;
+  document.getElementById('panel-'+step)?.classList.add('on');
+  renderStep();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function nextStep() { goTo(step+1); }
+function prevStep() { goTo(step-1); }
+
+function renderStep() {
+  document.getElementById('ck-step-label').textContent = STEP_LABELS[step]||'';
+  for (let i=1; i<=4; i++) {
+    const item = document.getElementById('cs'+i);
+    const num  = document.getElementById('csn'+i);
+    item.classList.remove('active','done');
+    num.textContent = i;
+    if (i < step)  { item.classList.add('done'); num.textContent='✓'; }
+    if (i === step)  item.classList.add('active');
+  }
+  const btn = document.getElementById('btn-sum-go');
+  if (step === 5) {
+    btn.innerHTML = '✅ Concluído!';
+    btn.style.opacity = '.65';
+    btn.onclick = null;
+  } else {
+    btn.innerHTML = 'Continuar <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+    btn.style.opacity = '1';
+    btn.onclick = nextStep;
+  }
+}
+
+/* SELEÇÕES */
+function selPlan(el, id) {
+  document.querySelectorAll('.plan-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  const p = PLANS[id]; if (!p) return;
+  document.getElementById('sum-plan').textContent  = p.name;
+  document.getElementById('sum-price').textContent = p.price;
+  document.getElementById('sum-bruto').textContent = p.bruto;
+  document.getElementById('sum-liq').textContent   = p.liq;
+  const pv = document.getElementById('pix-val');   if(pv) pv.textContent = p.liq;
+  const bv = document.getElementById('boleto-val');if(bv) bv.textContent = p.bruto;
+  const par = document.getElementById('cc-parcel');
+  if(par) par.options[0].text = '12x de '+p.price+' (sem juros) — Total '+p.bruto;
+}
+function selSelo(el, id, label) {
+  document.querySelectorAll('.selo-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('sum-selo').textContent = label;
+  document.getElementById('sum-selo-row').style.display = 'flex';
+}
+function selPay(e, type) {
+  document.querySelectorAll('.pay-tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.pay-panel').forEach(p=>p.classList.remove('on'));
+  e.target.classList.add('on');
+  document.getElementById('pay-'+type).classList.add('on');
+}
+
+/* CHATBOT */
+function toggleChat() { document.getElementById('chat-popup').classList.toggle('on'); }
+function sendMsg() {
+  const input = document.getElementById('chat-input');
+  const msgs  = document.getElementById('chat-msgs');
+  const text  = input.value.trim(); if(!text) return;
+  msgs.innerHTML += '<div class="msg usr">'+text+'</div>';
+  input.value = '';
+  setTimeout(()=>{
+    const key = Object.keys(BOT).find(k=>k!=='_'&&text.toLowerCase().includes(k))||'_';
+    msgs.innerHTML += '<div class="msg bot">'+BOT[key]+'</div>';
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 650);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+/* UX */
+function toggleUX() {
+  const on = document.body.classList.toggle('ux');
+  document.getElementById('ux-label').textContent = on ? 'Ocultar notas de UX' : 'Ver notas de UX';
+}
+
+/* INIT */
+updateCalc();
+selSelo(document.getElementById('selo-original'),'original','Selo Original');
+</script>
+</body>
+</html>
